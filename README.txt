@@ -1,6 +1,7 @@
-AL SHAM MANAGEMENT V6.4 — Integrated Opening Balance
-Replace/upload all files in the existing Management repository root. SQL V6.3 and V6.4 must already be installed. No additional SQL is included.
-Student Management > search student > Manage > Opening Balance > Preview Adjustment > verify invoice rows and remark > Apply Opening Balance.
-If historical billing is incomplete, open Individual Dashboard for the student to prepare invoices, then return to Opening Balance. Do not record a payment just to clear old balances.
-One adjustment per student; existing advance credit requires review. Network needed; service worker does not cache financial records or intercept other repositories.
-The source ZIP was V6.0.2; existing RPCs and explicit payment flow retained.
+AL SHAM MANAGEMENT V6.6 — Student Stopped Dashboard
+1. Install Al_Sham_Management_V66_Stopped_Dashboard.sql in the same production Supabase project as Management. This adds a read-only, admin-authenticated RPC.
+2. Extract and upload all files in this ZIP to the existing Management GitHub repository root (replace existing files). No new repository.
+3. Refresh/reopen the existing PWA. Select Student Stopped and choose month/year.
+Last active November = stopped December. Historical stop events remain visible even after rejoin; Rejoin Month shows the next recorded enrollment.
+Existing SQL V6.3, V6.4 and V6.5 are retained; this package does not install or replace them. No Apps Script change.
+Opening Balance remains available inside Student Management. Existing payment, receipt, login, and role controls preserved. Network needed; service worker does not cache records.
