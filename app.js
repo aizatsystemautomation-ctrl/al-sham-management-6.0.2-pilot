@@ -4,6 +4,7 @@ const methods=['CASH','ONLINE TRANSFER','QR PAYMENT','CARD','OTHER'], types=['Fu
 const PAGE=40, ROSTER_PAGE=100, HISTORY_PAGE=50, LOG_PAGE=100, INDIVIDUAL_SEARCH_PAGE=50;
 let individualQuery='', individualOffset=0;
 let stoppedRows=[], stoppedLoaded='';
+let joinedRows=[], joinedLoaded='';
 let client, me=null, email='', busy=false, currentView='monthly', rows=[], roster=[], report=null, monthLoaded='', rosterLoaded='', payPage=0, managePage=0, logOffset=0, histOffset=0, selected=null, editStudent=null, editAction='', reverseItem=null, reverseAction='', pending=null, pendingKey='';
 const money=v=>'RM '+(Number(v??0)/100).toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:2});
 const sum=(a,k)=>a.reduce((n,r)=>n+Number(r[k]??0),0);
@@ -30,10 +31,10 @@ async function task(fn,label='Loading…'){
  try{await fn();}catch(e){const t=err(e);message(t);if(!me)$('loginMsg').textContent=t;if(me&&/access denied|jwt expired|invalid jwt|session.*(missing|expired)/i.test(t)){await client.auth.signOut({scope:'local'}).catch(()=>{});clearUI();$('loginMsg').textContent='Access denied or session expired. Sign in again.';}}
  finally{busy=false;$('busy').hidden=true;controls.forEach(e=>e.disabled=false);obEnable();}
 }
-function clearUI(){clearStopped();resetOpening();clearIndividualMatches();me=null;email='';rows=[];roster=[];report=null;monthLoaded='';rosterLoaded='';selected=null;editStudent=null;reverseItem=null;pending=null;pendingKey='';$('login').hidden=false;$('app').hidden=true;$('password').value='';$('who').textContent='';$('individualBody').hidden=true;$('studentEditor').hidden=true;$('paymentPanel').hidden=true;$('reversePanel').hidden=true;$('pending').hidden=true;for(const id of ['records','summary','breakdown','studentList','analytics','studentSummary','invoices','history','accounts','logTable','studentFields','enrollTable','feeTable','subjectTable','allocationPreview','splitInputs'])$(id).replaceChildren();for(const id of ['studentName','studentInfo','manageInfo','pendingInfo','billingNote','msg'])$(id).textContent='';for(const id of ['sid','search','manageSearch','oldPw','newPw','confirmPw','advanceAmount','note','received','refundAmount','reason','adminUid','adminUsername','adminName'])$(id).value='';$('billingNote').hidden=true;}
+function clearUI(){clearStopped();clearJoined();resetOpening();clearIndividualMatches();me=null;email='';rows=[];roster=[];report=null;monthLoaded='';rosterLoaded='';selected=null;editStudent=null;reverseItem=null;pending=null;pendingKey='';$('login').hidden=false;$('app').hidden=true;$('password').value='';$('who').textContent='';$('individualBody').hidden=true;$('studentEditor').hidden=true;$('paymentPanel').hidden=true;$('reversePanel').hidden=true;$('pending').hidden=true;for(const id of ['records','summary','breakdown','studentList','analytics','studentSummary','invoices','history','accounts','logTable','studentFields','enrollTable','feeTable','subjectTable','allocationPreview','splitInputs'])$(id).replaceChildren();for(const id of ['studentName','studentInfo','manageInfo','pendingInfo','billingNote','msg'])$(id).textContent='';for(const id of ['sid','search','manageSearch','oldPw','newPw','confirmPw','advanceAmount','note','received','refundAmount','reason','adminUid','adminUsername','adminName'])$(id).value='';$('billingNote').hidden=true;}
 function show(view){if(!me)return;if(['admin','logs'].includes(view)&&me.role!=='SUPER ADMIN')throw Error('Access denied');currentView=view;q('.view').forEach(e=>e.hidden=e.id!==view);q('[data-view]').forEach(e=>e.classList.toggle('navactive',e.dataset.view===view));}
 function closePanels(){if(!$('paymentPanel').hidden||!$('reversePanel').hidden||!$('studentEditor').hidden){if(!confirm('Close the open editor? Unsaved inputs will be discarded.'))return false;$('paymentPanel').hidden=$('reversePanel').hidden=$('studentEditor').hidden=true;resetOpening();}return true;}
-function invalidate(){monthLoaded='';rosterLoaded='';clearStopped();}
+function invalidate(){monthLoaded='';rosterLoaded='';clearStopped();clearJoined();}
 async function listAll(name,args){const items=[];let offset=0,stats=null;while(true){const r=await rpc(name,{...args,p_offset:offset,p_limit:500});if(!Array.isArray(r.items))throw Error('Invalid list response');items.push(...r.items);stats=r.stats??stats;if(items.length>=Number(r.total)||!r.items.length)break;offset+=r.items.length;if(offset>50000)throw Error('Pilot list limit exceeded; add server-side search');}const unique=new Set(items.map(r=>r.id));if(unique.size!==items.length)throw Error('Roster changed during paging; refresh data');return {items,stats};}
 function status(r){if(!r.billed)return r.active?'NOT BILLED':'INACTIVE';return Number(r.monthly_paid_sen)>=Number(r.monthly_billed_sen)?'PAID':Number(r.monthly_paid_sen)>0?'PARTIAL':'UNPAID';}
 function relevant(r){return r.active||r.billed||Number(r.outstanding_sen)>0||Number(r.advance_sen)>0||Number(r.reg_billed_sen)>0;}
@@ -133,6 +134,38 @@ function renderStopped(){
  ]));
  $('stoppedInfo').textContent=shown.length+' of '+stoppedRows.length+' stop records';
 }
+function clearJoined(){
+ joinedRows=[];joinedLoaded='';
+ for(const id of ['joinedTable','joinedSummary','joinedInfo'])$(id).replaceChildren();
+ $('joinedSearch').value='';$('joinedType').value='';
+}
+async function loadJoined(){
+ const month=$('joinedPeriod').value,search=$('joinedSearch').value,type=$('joinedType').value;
+ clearJoined();$('joinedSearch').value=search;$('joinedType').value=type;
+ const requested=period(month);
+ $('joinedInfo').textContent='Loading join records…';
+ const session=me;
+ try{
+   const r=await rpc('student_joined_v67',{p_period:requested});
+   if(!session||me!==session)return;
+   if(r?.period!==requested||!Array.isArray(r.items)||Number(r.total)!==r.items.length||
+      r.items.some(x=>x.joined_month!==requested||!['NEW INTAKE','REJOINED'].includes(x.join_type))||
+      Number(r.new_intake)!==r.items.filter(x=>x.join_type==='NEW INTAKE').length||
+      Number(r.rejoined)!==r.items.filter(x=>x.join_type==='REJOINED').length)throw Error('Invalid joined student report');
+   joinedRows=r.items;joinedLoaded=month;
+   cards('joinedSummary',[['Total joins',joinedRows.length],['New intake',r.new_intake],['Rejoined',r.rejoined]]);
+   renderJoined();
+ }catch(e){if(me!==session)return;$('joinedInfo').textContent='Unable to load report. Refresh Data to retry.';throw e;}
+}
+function renderJoined(){
+ if(!joinedLoaded)return;
+ const search=$('joinedSearch').value.trim().toLowerCase(),type=$('joinedType').value;
+ const shown=joinedRows.filter(r=>(r.id+' '+r.name).toLowerCase().includes(search)&&(!type||r.join_type===type));
+ table('joinedTable',['Student ID','Student Name','Joined Month','Join Type','Original Intake','Current Type','Current Mode'],shown.map(r=>[
+ r.id,r.name,stoppedMonthLabel(r.joined_month),badge(r.join_type),stoppedMonthLabel(r.intake_month),r.current_type||'—',r.current_mode||'—'
+ ]));
+ $('joinedInfo').textContent=shown.length+' of '+joinedRows.length+' join records';
+}
 function renderRoster(){const s=$('manageSearch').value.trim().toLowerCase();const a=roster.filter(r=>(r.id+' '+r.name).toLowerCase().includes(s));managePage=Math.max(0,Math.min(managePage,Math.ceil(a.length/ROSTER_PAGE)-1));table('studentList',['Student ID','Name','Type','Mode','Intake','Status','Action'],a.slice(managePage*ROSTER_PAGE,(managePage+1)*ROSTER_PAGE).map(r=>[r.id,r.name,r.type,r.mode,monthLabel(r.intake),badge(r.status),btn('Manage',()=>task(()=>openStudent(r.id)),'gold')]));$('pageInfo').textContent=`${a.length?managePage*ROSTER_PAGE+1:0}–${Math.min(a.length,(managePage+1)*ROSTER_PAGE)} of ${a.length}`;}
 function field(id,label,type,value='',required=false,choices=null,attrs={}){const l=el('label',label),e=el(choices?'select':'input');e.id='f_'+id;if(choices)options(e,choices);else e.type=type;e.required=required;e.value=value??'';Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v));l.append(e);$('studentFields').append(l);}
 function val(id){return $('f_'+id).value;}
@@ -167,9 +200,9 @@ function install(){const c=window.AL_SHAM_CONFIG||{};if(!window.supabase?.create
  if(!c.key.startsWith('sb_publishable_')){try{const payload=JSON.parse(atob(c.key.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));if(payload.role!=='anon')throw Error();}catch{$('loginMsg').textContent='Only a publishable key or legacy anon key is allowed.';return;}}
  client=window.supabase.createClient(c.url,c.key,{auth:{persistSession:false,autoRefreshToken:true,detectSessionInUrl:false}});
  client.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT')clearUI();});
- installOpening();$('stoppedPeriod').value=myMonth();click('stoppedRefresh',loadStopped);$('stoppedPeriod').onchange=()=>task(loadStopped);$('stoppedSearch').oninput=renderStopped;options($('method'),methods);options($('refundMethod'),methods);$('month').max=myMonth();$('month').value=$('analyticsPeriod').value=myMonth();
- form('loginForm',async()=>{const t=performance.now();email=$('email').value.trim();result(await client.auth.signInWithPassword({email,password:$('password').value}));$('password').value='';let a;try{a=await rpc('me');if(a.length!==1)throw Error('No authorized active admin profile.');}catch(e){await client.auth.signOut({scope:'local'});throw e;}me=a[0];email=$('email').value.trim();pendingKey='al-sham-v6:'+c.url+':'+me.user_id;try{const s=sessionStorage.getItem(pendingKey);pending=s?JSON.parse(s):null;}catch{pending=null;}updatePending();$('login').hidden=true;$('app').hidden=false;$('loginMsg').textContent='';$('who').textContent=me.display_name+' | '+me.role;q('.super').forEach(x=>x.hidden=me.role!=='SUPER ADMIN');$('month').value=$('analyticsPeriod').value=myMonth();$('stoppedPeriod').value=myMonth();show('monthly');const loginSeconds=((performance.now()-t)/1000).toFixed(2);try{await rpc('portal_login_log');}catch(e){message('Login audit not confirmed: '+err(e));}await loadMonth();message('Signed in '+loginSeconds+'s. '+$('msg').textContent);});
- q('[data-view]').forEach(e=>e.addEventListener('click',()=>task(async()=>{if(!closePanels())return;show(e.dataset.view);if(currentView==='monthly'&&monthLoaded!==$('month').value)await loadMonth();if(currentView==='manage'&&rosterLoaded!==$('analyticsPeriod').value)await loadRoster();if(currentView==='stopped')await loadStopped();if(currentView==='admin')await loadAdmins();if(currentView==='logs'){logOffset=0;await loadLogs();}})));
+ installOpening();$('joinedPeriod').value=myMonth();click('joinedRefresh',loadJoined);$('joinedPeriod').onchange=()=>task(loadJoined);$('joinedSearch').oninput=renderJoined;$('joinedType').onchange=renderJoined;$('stoppedPeriod').value=myMonth();click('stoppedRefresh',loadStopped);$('stoppedPeriod').onchange=()=>task(loadStopped);$('stoppedSearch').oninput=renderStopped;options($('method'),methods);options($('refundMethod'),methods);$('month').max=myMonth();$('month').value=$('analyticsPeriod').value=myMonth();
+ form('loginForm',async()=>{const t=performance.now();email=$('email').value.trim();result(await client.auth.signInWithPassword({email,password:$('password').value}));$('password').value='';let a;try{a=await rpc('me');if(a.length!==1)throw Error('No authorized active admin profile.');}catch(e){await client.auth.signOut({scope:'local'});throw e;}me=a[0];email=$('email').value.trim();pendingKey='al-sham-v6:'+c.url+':'+me.user_id;try{const s=sessionStorage.getItem(pendingKey);pending=s?JSON.parse(s):null;}catch{pending=null;}updatePending();$('login').hidden=true;$('app').hidden=false;$('loginMsg').textContent='';$('who').textContent=me.display_name+' | '+me.role;q('.super').forEach(x=>x.hidden=me.role!=='SUPER ADMIN');$('month').value=$('analyticsPeriod').value=myMonth();$('stoppedPeriod').value=myMonth();$('joinedPeriod').value=myMonth();show('monthly');const loginSeconds=((performance.now()-t)/1000).toFixed(2);try{await rpc('portal_login_log');}catch(e){message('Login audit not confirmed: '+err(e));}await loadMonth();message('Signed in '+loginSeconds+'s. '+$('msg').textContent);});
+ q('[data-view]').forEach(e=>e.addEventListener('click',()=>task(async()=>{if(!closePanels())return;show(e.dataset.view);if(currentView==='monthly'&&monthLoaded!==$('month').value)await loadMonth();if(currentView==='manage'&&rosterLoaded!==$('analyticsPeriod').value)await loadRoster();if(currentView==='stopped')await loadStopped();if(currentView==='joined')await loadJoined();if(currentView==='admin')await loadAdmins();if(currentView==='logs'){logOffset=0;await loadLogs();}})));
  click('logout',async()=>{result(await client.auth.signOut({scope:'local'}));clearUI();});
  click('refresh',loadMonth);$('month').onchange=()=>task(loadMonth);click('prepare',prepare);['search','filter','type'].forEach(id=>$(id).addEventListener(id==='search'?'input':'change',()=>{payPage=0;renderRows();}));$('payPrev').onclick=()=>{payPage--;renderRows();};$('payNext').onclick=()=>{payPage++;renderRows();};
  form('findForm',findIndividual);$('sid').addEventListener('input',()=>{clearIndividualMatches();if($('paymentPanel').hidden&&$('reversePanel').hidden)clearIndividualSelection();});click('individualPrev',()=>loadIndividualMatches(Math.max(0,individualOffset-INDIVIDUAL_SEARCH_PAGE)));click('individualNext',()=>loadIndividualMatches(individualOffset+INDIVIDUAL_SEARCH_PAGE));$('recordPayment').onclick=openPay;$('cancelPay').onclick=()=>$('paymentPanel').hidden=true;$('cancelReverse').onclick=()=>$('reversePanel').hidden=true;$('advanceAmount').oninput=previewPayment;

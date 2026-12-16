@@ -29,3 +29,8 @@ table.monthly{table-layout:fixed;min-width:1750px}table.monthly td,table.monthly
 #stoppedSummary{grid-template-columns:repeat(auto-fit,minmax(150px,240px))}
 #stoppedTable td:nth-child(2),#stoppedTable td:nth-child(5){white-space:normal;min-width:160px;max-width:360px;overflow-wrap:anywhere}
 #stoppedInfo{color:#475569}
+
+/* Joined student report */
+#joinedSummary{grid-template-columns:repeat(auto-fit,minmax(150px,240px))}
+#joinedTable td:nth-child(2){white-space:normal;min-width:160px;max-width:360px;overflow-wrap:anywhere}
+#joinedInfo{color:#475569}
