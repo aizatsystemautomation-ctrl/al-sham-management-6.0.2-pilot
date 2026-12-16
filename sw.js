@@ -1,6 +1,2 @@
-self.addEventListener('install',()=>self.skipWaiting());
-self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));
-// Network only: never cache student data, credentials or API responses.
-self.addEventListener('fetch',event=>{if(event.request.method==='GET'&&new URL(event.request.url).origin===self.location.origin)event.respondWith(fetch(event.request));});
-
-// V3.1.5 flexible roster release
+// V6.8 — network-only; no student or financial data cached.
+self.addEventListener('install',e=>{e.waitUntil(self.skipWaiting());});self.addEventListener('activate',e=>{e.waitUntil(self.clients.claim());});self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method==='GET'&&u.origin===self.location.origin&&u.href.startsWith(self.registration.scope)){e.respondWith(fetch(e.request,{cache:'no-store'}));}});
