@@ -168,6 +168,27 @@ function renderJoined(){
 }
 function renderRoster(){const s=$('manageSearch').value.trim().toLowerCase();const a=roster.filter(r=>(r.id+' '+r.name).toLowerCase().includes(s));managePage=Math.max(0,Math.min(managePage,Math.ceil(a.length/ROSTER_PAGE)-1));table('studentList',['Student ID','Name','Type','Mode','Intake','Status','Action'],a.slice(managePage*ROSTER_PAGE,(managePage+1)*ROSTER_PAGE).map(r=>[r.id,r.name,r.type,r.mode,monthLabel(r.intake),badge(r.status),btn('Manage',()=>task(()=>openStudent(r.id)),'gold')]));$('pageInfo').textContent=`${a.length?managePage*ROSTER_PAGE+1:0}–${Math.min(a.length,(managePage+1)*ROSTER_PAGE)} of ${a.length}`;}
 function field(id,label,type,value='',required=false,choices=null,attrs={}){const l=el('label',label),e=el(choices?'select':'input');e.id='f_'+id;if(choices)options(e,choices);else e.type=type;e.required=required;e.value=value??'';Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v));l.append(e);$('studentFields').append(l);}
+const SUBJECT_CHOICES=['English','Mathematics','Science','MathTrix','Sejarah','Transit','Reading'];
+// Management's subject names use canonical uppercase values. Preserve the exact
+// existing value when it is selected, including subjects outside the new list.
+function subjectField(i,current){
+ const previous=String(current??'');
+ const normalized=previous.trim().toUpperCase();
+ const l=el('label','Subject '+(i+1)),select=el('select');
+ select.id='f_subject'+i;
+ const blank=el('option','— No subject —');blank.value='';select.append(blank);
+ for(const name of SUBJECT_CHOICES){
+   const canonical=name.toUpperCase(),o=el('option',name);
+   o.value=normalized===canonical?previous:canonical;
+   select.append(o);
+ }
+ if(normalized&&!SUBJECT_CHOICES.some(name=>name.toUpperCase()===normalized)){
+   const existing=el('option',previous+' (existing subject)');
+   existing.value=previous;select.append(existing);
+ }
+ select.value=normalized?previous:'';
+ l.append(select);$('studentFields').append(l);
+}
 function val(id){return $('f_'+id).value;}
 async function openStudent(id){if(!$('studentEditor').hidden&&!confirm('Discard current editor changes?'))return;editStudent=await rpc('student_get',{p_student_id:id,p_period:period(myMonth())});renderEditor('edit');}
 function renderEditor(action){resetOpening();$('studentForm').hidden=false;editAction=action;const add=action==='add',s=add?{}:editStudent;if(!add&&!s)throw Error('Select student');$('studentEditor').hidden=false;$('studentActions').hidden=add;$('studentFields').replaceChildren();$('editorTitle').textContent=({add:'Add Student',edit:'Edit Profile',stop:'Stop Student',rejoin:'Rejoin Student',fee:'Change Monthly Fee',regfee:'Change Registration Fee',subjects:'Change Subjects'})[action];$('manageInfo').textContent=add?'Create a new student record.':`${s.id} | ${s.name} | ${s.status} | Intake ${monthLabel(s.intake)}`;
@@ -182,7 +203,7 @@ function renderEditor(action){resetOpening();$('studentForm').hidden=false;editA
    field('reg','New registration fee (RM)','number',(Number(s.registration_fee_sen)/100).toFixed(2),true,null,{min:0,max:1000000,step:'0.01'});
    field('reason','Adjustment reason','text','',true,null,{maxlength:300});
  }
- if(add||action==='subjects')for(let i=0;i<5;i++)field('subject'+i,'Subject '+(i+1),'text',s.subjects?.[i]||'',false,null,{maxlength:100});
+ if(add||action==='subjects')for(let i=0;i<5;i++)subjectField(i,s.subjects?.[i]);
  if(action==='stop')field('reason','Stop reason','text','',false,null,{maxlength:300});
  $('actionHint').textContent=action==='stop'?'Last active month is inclusive. The stopped dashboard lists the following month. Existing payment records may require financial review.':action==='fee'?'Fee changes use server-side reconciliation when V6.3 is installed. Existing payment and receipt records remain subject to financial integrity checks.':action==='regfee'?'Only the registration fee changes. Existing monthly fees, payments, allocations and receipts are preserved. New fee cannot be below the amount already allocated.':action==='rejoin'?'Original intake and ID are retained. No duplicate registration fee.':'Changes are committed to PostgreSQL with audit and sync queue.';
  $('studentHist').hidden=$('studentHistTitle').hidden=add;if(!add){table('enrollTable',['Start','Stop (inclusive)','Reason'],s.enrollments.map(x=>[monthLabel(x.start),monthLabel(x.stop),x.reason]));table('feeTable',['Effective','Monthly Fee'],s.fee_history.map(x=>[monthLabel(x.effective_month),money(x.monthly_fee_sen)]));table('subjectTable',['Effective','Subjects'],s.subject_history.map(x=>[monthLabel(x.effective_month),(x.subjects||[]).filter(Boolean).join(', ')]));}$('studentEditor').scrollIntoView({block:'nearest'});}
