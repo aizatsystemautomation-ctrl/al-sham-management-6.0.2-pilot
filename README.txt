@@ -1,7 +1,6 @@
-AL SHAM MANAGEMENT V6.9 — Subject Dropdown
-1. Extract ZIP and replace all files in the existing Management GitHub repository root.
-2. Refresh or reopen the Management PWA after deployment. No new SQL is required.
-3. Student Management > Add Student or Manage > Change Subjects.
-Choose English, Mathematics, Science, MathTrix, Sejarah, Transit, Reading, or No subject in each of five slots.
-Existing subjects outside the approved choices remain selectable only in their original slot until deliberately changed. No historical subject data is rewritten automatically.
-Existing V6.3–V6.8 SQL must remain installed. All other Management functionality, icons, receipt integration, and backend configuration are unchanged. Network required; no student records cached.
+AL SHAM MANAGEMENT V6.10 — Next Month Fee
+1. Run Al_Sham_Management_V610_Next_Month_Payment.sql in existing production Management Supabase.
+2. Extract this ZIP and replace all files in the existing Management GitHub repository.
+3. Individual Student > search student > Next Month Fee. Preview target month/fee and balance, enter actual amount, payment method and actual receipt date; confirm.
+Next calendar month only, for eligible students with monthly fee configured, partial or full up to due. Current outstanding unchanged by this receipt. No unallocated credit. One official receipt; allocation month is next month, receipt date is actual receipt. Existing monthly dashboard continues through current month only; next month's paid amount is visible in the Next Month Fee preview and monthly dashboard once month begins.
+Previous Management functions and SQL remain installed. No appscript changes. No new account or repository.
