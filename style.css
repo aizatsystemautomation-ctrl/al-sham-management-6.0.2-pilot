@@ -34,3 +34,21 @@ table.monthly{table-layout:fixed;min-width:1750px}table.monthly td,table.monthly
 #joinedSummary{grid-template-columns:repeat(auto-fit,minmax(150px,240px))}
 #joinedTable td:nth-child(2){white-space:normal;min-width:160px;max-width:360px;overflow-wrap:anywhere}
 #joinedInfo{color:#475569}
+
+/* V6.12: two compact main dashboard overview panels. */
+#summary{display:grid;gap:14px;margin:14px 0}
+.finance-panel{background:#fff;border:1px solid #dce3ec;border-radius:12px;padding:16px;min-width:0;box-shadow:0 2px 8px #0f172a08}
+.finance-heading{font-size:17px;line-height:1.3;color:#17233b;margin:0 0 12px}
+.finance-overview-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.finance-metric{min-width:0;border:1px solid #e2e8f0;border-radius:9px;background:#f8fafc;padding:14px;display:flex;flex-direction:column;gap:6px}
+.finance-label{font-size:13px;font-weight:650;color:#475569;line-height:1.4}
+.finance-value{font-size:clamp(19px,2.2vw,26px);line-height:1.2;font-weight:750;overflow-wrap:anywhere;color:#17233b;font-variant-numeric:tabular-nums}
+.finance-detail{line-height:1.4;color:#64748b;font-size:12px}
+.finance-grand{grid-column:1/-1;border-color:#c7a253;background:#17233b;border-left:5px solid #c7a253}
+.finance-grand .finance-label,.finance-grand .finance-detail{color:#dce3ec}.finance-grand .finance-value{color:#efd385;font-size:29px}
+.finance-payment-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.finance-paid{background:#eefbf3;border-color:#cae9d6;border-left:4px solid #16834b}.finance-paid .finance-value{color:#126b3d}
+.finance-unpaid{background:#fff3f2;border-color:#f1cdcb;border-left:4px solid #b83b3b}.finance-unpaid .finance-value{color:#a12c2c}
+.finance-footnote{margin:10px 0 0;color:#64748b;font-size:12px;line-height:1.5}
+@media(max-width:800px){.finance-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.finance-panel{padding:12px}}
+@media(max-width:380px){.finance-payment-grid{grid-template-columns:1fr}.finance-metric{padding:10px}.finance-overview-grid .finance-value{font-size:18px}}

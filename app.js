@@ -50,20 +50,14 @@ async function loadMonth(){
  const m=$('month').value,p=period(m),future=m>myMonth();if(m>nextMonth())throw Error('Only next calendar month can be previewed');
  monthLoaded='';rows=[];report=null;for(const id of ['summary','breakdown','records','payPage'])$(id).replaceChildren();$('billingNote').hidden=true;setMonthFilters(future);
  const t=performance.now();
- if(future){const a=await listAll('future_dashboard_v611',{p_period:p});rows=a.items;report={future:true};}
- else{const [a,b]=await Promise.all([listAll('portal_rows',{p_period:p}),rpc('finance_month',{p_period:p})]);rows=a.items;report=b;}
+ if(future){const [a,overview]=await Promise.all([listAll('future_dashboard_v611',{p_period:p}),rpc('financial_overview_v612',{p_period:p})]);rows=a.items;report={future:true,overview};}
+ else{const [a,b,overview]=await Promise.all([listAll('portal_rows',{p_period:p}),rpc('finance_month',{p_period:p}),rpc('financial_overview_v612',{p_period:p})]);rows=a.items;report={...b,overview};}
  monthLoaded=m;payPage=0;renderDashboard();renderRows();message('Dashboard loaded in '+((performance.now()-t)/1000).toFixed(2)+'s');
 }
 function futureSummary(items){
  const active=items.filter(r=>r.active),valid=active.filter(r=>r.status!=='REVIEW'),count=x=>active.filter(r=>r.status===x).length;
  return {active:active.length,paid:count('PAID'),partial:count('PARTIAL'),unpaid:count('UNPAID'),noFee:count('NO FEE'),review:items.filter(r=>r.status==='REVIEW').length,
  expected:sum(valid,'fee_sen'),allocated:sum(valid,'paid_sen'),due:sum(valid,'due_sen')};
-}
-function renderFutureDashboard(){
- const n=futureSummary(rows);
- $('billingNote').hidden=false;$('billingNote').textContent='Next month preview · '+monthLoaded+'. Fees are projected where invoices have not been generated. Allocations shown are actual; cash receipt dates remain in the actual month received. No invoices are created by viewing this dashboard.'+(n.review?' Review '+n.review+' flagged record(s); excluded from fee totals.':'');
- $('summary').replaceChildren(group('Student Overview',[['Active Students',n.active],['Paid',n.paid],['Partial',n.partial],['Unpaid',n.unpaid],['No Fee',n.noFee],['Review',n.review]]),group('Monthly Fee Overview',[['Expected fees (known)',money(n.expected)],['Fee allocated',money(n.allocated)],['Remaining fees',money(n.due)]]));
- $('breakdown').replaceChildren();
 }
 function renderFutureRows(){
  const q=$('search').value.trim().toLowerCase(),filter=$('filter').value,ty=$('type').value;
@@ -72,10 +66,31 @@ function renderFutureRows(){
  table('records',['Student ID','Student Name','Type','Mode','Monthly Fee','Paid','Outstanding','Status','Billing','Action'],a.slice(payPage*PAGE,(payPage+1)*PAGE).map(r=>[r.id,r.name,r.type,r.mode,r.fee_sen==null?'—':money(r.fee_sen),money(r.paid_sen),r.due_sen==null?'—':money(r.due_sen),badge(r.status),r.review_reason||(r.billed?'Invoice created':'Projected'),btn('Open / Pay',()=>task(async()=>{show('individual');$('sid').value=r.id;await openIndividual(r.id);},'Opening student…'),'gold')]));
  $('payPage').textContent=`${a.length?payPage*PAGE+1:0}–${Math.min(a.length,(payPage+1)*PAGE)} of ${a.length}`;
 }
-function renderDashboard(){if(report?.future)return renderFutureDashboard();const active=rows.filter(r=>r.active), billed=rows.filter(r=>r.billed), current=monthLoaded===myMonth();const complete=report?.billing_complete_for_month===true;
- $('billingNote').hidden=complete;$('billingNote').textContent=complete?'':'Billing is incomplete for the selected month: '+Number(report?.missing_monthly_invoices??0)+' monthly and '+Number(report?.missing_registration_invoices??0)+' registration invoices missing. Outstanding may be understated. Prepare Current Billing creates missing invoices through the current month.';
- $('summary').replaceChildren(group('Student Overview',[['Active Students',active.length],['Online',active.filter(r=>r.mode==='Online').length],['Physical',active.filter(r=>r.mode==='Physical').length],['Fully Paid (monthly)',billed.filter(r=>status(r)==='PAID').length],['Partial (monthly)',billed.filter(r=>status(r)==='PARTIAL').length],['Unpaid (monthly)',billed.filter(r=>status(r)==='UNPAID').length]]),group('Financial Overview',[['Expected Monthly Fee',money(sum(active,'expected_sen'))],['Monthly Billed',money(report.monthly_billed_sen)],['Monthly Fee Allocated',money(sum(rows,'monthly_paid_sen'))],['Monthly Fee Due (billed)',money(sum(rows,'monthly_billed_sen')-sum(rows,'monthly_paid_sen'))],['Registration Allocated',money(sum(rows,'reg_paid_sen'))],['Outstanding Through Month (billed only)',money(sum(rows,'outstanding_sen'))],['Cash Received',money(report.cash_received_sen)],['Cash Refunded',money(report.cash_refunded_sen)],['Net Cash',money(report.net_cash_sen)],['Advance Credit (current)',current?money(sum(rows,'advance_sen')):'—']]));
- const grid=el('div',null,'package-grid');for(const t of types){const items=rows.filter(r=>r.type===t),d=el('div',null,'card package-card');d.append(el('h3',t));const pair=el('div',null,'package-pair');for(const [k,v] of [['Total Students',items.filter(r=>r.active).length],['Allocated Fees',money(sum(items,'monthly_paid_sen')+sum(items,'reg_paid_sen'))]]){const b=el('div');b.append(el('small',k),el('strong',v));pair.append(b);}d.append(pair);grid.append(d);}$('breakdown').replaceChildren(el('div','Package Overview','overview-title'),grid);
+function checkedFinancialOverview(a,m){
+ if(!a||String(a.period).slice(0,7)!==m)throw Error('Financial overview period mismatch. Refresh data.');
+ const keys=['expected_full_sen','full_students','full_online','full_physical','reg_sen','expected_ala_carte_sen','grand_total_sen','paid_full_sen','unpaid_full_sen','fully_paid_students','unpaid_students','partial_students','no_fee_students','review_count','full_before_billing_floor'];
+ const v={};for(const k of keys){if(a[k]===null||a[k]===undefined||!Number.isSafeInteger(Number(a[k]))||Number(a[k])<0)throw Error('Invalid financial overview: '+k);v[k]=Number(a[k]);}
+ if(v.grand_total_sen!==v.expected_full_sen+v.reg_sen+v.expected_ala_carte_sen||v.expected_full_sen!==v.paid_full_sen+v.unpaid_full_sen||v.full_online+v.full_physical>v.full_students||v.fully_paid_students+v.unpaid_students+v.no_fee_students>v.full_students||v.partial_students>v.unpaid_students)throw Error('Financial overview totals do not reconcile. Refresh data.');
+ return v;
+}
+function overviewCard(label,value,detail='',cls=''){const d=el('div',null,'finance-metric '+cls);d.append(el('span',label,'finance-label'),el('strong',value,'finance-value'));if(detail)d.append(el('small',detail,'finance-detail'));return d;}
+function renderDashboard(){
+ const v=checkedFinancialOverview(report?.overview,monthLoaded),future=report.future===true,notes=[];
+ if(future)notes.push('Next month preview · Unbilled fees are projected; payments are actual invoice allocations.');
+ else if(report.billing_complete_for_month!==true)notes.push('Billing incomplete: '+Number(report.missing_monthly_invoices??0)+' monthly and '+Number(report.missing_registration_invoices??0)+' registration invoices missing. Expected fees include eligible projections; actual payments reflect allocations. Prepare Current Billing if needed.');
+ if(v.review_count)notes.push(v.review_count+' fee record(s) require review and are excluded from amounts.');
+ if(v.no_fee_students)notes.push(v.no_fee_students+' Full Time student(s) with RM0 fee excluded from paid/unpaid counts.');
+ if(v.full_before_billing_floor)notes.push(v.full_before_billing_floor+' active Full Time student(s) are before their billing floor; counted in headcount only.');
+ if(v.full_online+v.full_physical!==v.full_students)notes.push('Learning mode not recorded for '+(v.full_students-v.full_online-v.full_physical)+' Full Time student(s).');
+ $('billingNote').hidden=!notes.length;$('billingNote').textContent=notes.join(' ');
+ const overview=el('section',null,'finance-panel');overview.append(el('h2','Financial Overview','finance-heading'));
+ const totals=el('div',null,'finance-overview-grid');
+ totals.append(overviewCard('Expected Monthly Fee',money(v.expected_full_sen),'Full Time only'),overviewCard('Expected Full Time Students',String(v.full_students),'Online '+v.full_online+' · Physical '+v.full_physical),overviewCard('Total Reg Fee',money(v.reg_sen),'One-time registration for this billing month'),overviewCard('Total Ala Carte',money(v.expected_ala_carte_sen),'Expected monthly fees'),overviewCard('Grand Total',money(v.grand_total_sen),'Full Time fees + registration + Ala Carte','finance-grand'));
+ overview.append(totals);
+ const payment=el('section',null,'finance-panel');payment.append(el('h2','Payment Overview · Full Time','finance-heading'));
+ const pair=el('div',null,'finance-payment-grid');pair.append(overviewCard('Total Paid',money(v.paid_full_sen),v.fully_paid_students+' fully paid student(s)','finance-paid'),overviewCard('Total Unpaid',money(v.unpaid_full_sen),v.unpaid_students+' student(s) with outstanding fees','finance-unpaid'));
+ payment.append(pair,el('p','Monthly fees only. Paid amount includes partial payments; unpaid amount is the remaining balance. Partial students count under Unpaid.','finance-footnote'));
+ $('summary').replaceChildren(overview,payment);$('breakdown').replaceChildren();
 }
 function renderRows(){if(report?.future)return renderFutureRows();const s=$('search').value.trim().toLowerCase(),filter=$('filter').value,ty=$('type').value;const a=rows.filter(r=>relevant(r)&&(!s||(r.id+' '+r.name).toLowerCase().includes(s))&&(!filter||status(r)===filter)&&(!ty||r.type===ty));payPage=Math.max(0,Math.min(payPage,Math.ceil(a.length/PAGE)-1));table('records',['Student ID','Student Name','Age','Intake','Type','Mode','Monthly Fee','Allocated','Status','Reg. Allocated','Outstanding','Advance','Subjects','Action'],a.slice(payPage*PAGE,(payPage+1)*PAGE).map(r=>[r.id,r.name,r.age,monthLabel(r.intake),r.type,r.mode,r.active||r.billed?money(r.billed?r.monthly_billed_sen:r.expected_sen):'—',money(r.monthly_paid_sen),badge(status(r)),money(r.reg_paid_sen),money(r.outstanding_sen),r.advance_sen==null?'—':money(r.advance_sen),(r.subjects||[]).filter(Boolean).join(', '),btn('Open / Pay',()=>task(async()=>{show('individual');$('sid').value=r.id;await openIndividual(r.id);},'Opening student…'),'gold')]));$('payPage').textContent=`${a.length?payPage*PAGE+1:0}–${Math.min(a.length,(payPage+1)*PAGE)} of ${a.length}`;}
 async function prepare(){if($('month').value>myMonth())throw Error('Prepare Current Billing is not available for the next month preview');if(pending)throw Error('Resolve unconfirmed transaction first');if(!confirm('Generate missing invoices and apply available credits for ALL students through the current month? Pilot data only. Existing invoices are not changed.'))return;let cursor=null,n=0;do{const r=await rpc('finance_prepare_batch',{p_after:cursor,p_limit:25});n+=r.processed;cursor=r.next_cursor;$('busyText').textContent='Prepared '+n+' students…';}while(cursor!==null);await loadMonth();message('Billing prepared for '+n+' students. '+$('msg').textContent);}

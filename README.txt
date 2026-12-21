@@ -1,5 +1,7 @@
-AL SHAM MANAGEMENT V6.11 — Future Month Dashboard
-1. Run Al_Sham_Management_V611_Future_Dashboard.sql in production after V6.10 is installed.
-2. Replace all files in the Management GitHub repository with this ZIP and refresh.
-3. Monthly Dashboard > select next calendar month > Refresh Data. Filter Paid, Partial, Unpaid, No Fee, Review. Search name or ID.
-Projected fees use fee history if no invoice exists; actual allocation totals use the target month invoice. Includes all active enrollments and flags inactive students with existing invoices for review. Review items excluded from projected fee totals. Zero fee is No Fee. No records written on viewing. Prepare Current Billing hidden for next month. Actual cash receipt date and all current/past dashboard functions unchanged. Next Month Fee payment from V6.10 remains installed; no other SQL or Apps Script update required.
+AL SHAM MANAGEMENT V6.12 — Financial Overview
+1. Install Al_Sham_Management_V612_Financial_Overview.sql in production after V6.11.
+2. Replace all PWA files in the existing Management GitHub repository; refresh.
+3. Main Dashboard: select a month and Refresh Data. Overview is read-only and applies to all students, irrespective of table search/filter.
+Financial overview: active eligible Full Time monthly fees (existing invoices preferred, historical fee schedule otherwise), active Full Time count (Online/Physical), selected billing month's one-time registration fees (actual invoice or projection at billing floor, any student type), active eligible Ala Carte monthly fees. Grand total = Full Time fee + registration + Ala Carte fee. Asrama monthly fees excluded.
+Payment Overview: selected month's active eligible Full Time monthly fee allocations only. Paid RM includes partial payments, paid headcount = fully paid positive-fee students; unpaid RM = remaining balance, unpaid headcount includes partial/unpaid. No fee and unverified records excluded from paid/unpaid counts. No prior-month arrears, registration, unallocated advance, or cash receipt dates included. Type/mode use existing student profile fields, not historical type snapshots.
+No student/payment/invoice/receipt rows changed. No Apps Script/receipt changes. Existing table, search, billing and payment workflows maintained. Past, current and next month supported.
