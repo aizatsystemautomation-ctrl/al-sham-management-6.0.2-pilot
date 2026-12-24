@@ -240,7 +240,7 @@ function renderJoined(){
 }
 function renderRoster(){const s=$('manageSearch').value.trim().toLowerCase();const a=roster.filter(r=>(r.id+' '+r.name).toLowerCase().includes(s));managePage=Math.max(0,Math.min(managePage,Math.ceil(a.length/ROSTER_PAGE)-1));table('studentList',['Student ID','Name','Type','Mode','Intake','Status','Action'],a.slice(managePage*ROSTER_PAGE,(managePage+1)*ROSTER_PAGE).map(r=>[r.id,r.name,r.type,r.mode,monthLabel(r.intake),badge(r.status),btn('Manage',()=>task(()=>openStudent(r.id)),'gold')]));$('pageInfo').textContent=`${a.length?managePage*ROSTER_PAGE+1:0}–${Math.min(a.length,(managePage+1)*ROSTER_PAGE)} of ${a.length}`;}
 function field(id,label,type,value='',required=false,choices=null,attrs={}){const l=el('label',label),e=el(choices?'select':'input');e.id='f_'+id;if(choices)options(e,choices);else e.type=type;e.required=required;e.value=value??'';Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v));l.append(e);$('studentFields').append(l);}
-const SUBJECT_CHOICES=['English','Mathematics','Science','MathTrix','Sejarah','Transit','Reading'];
+const SUBJECT_CHOICES=['English','Mathematics','Science','MathTrix','Sejarah','Transit','Reading','Bahasa Melayu'];
 // Management's subject names use canonical uppercase values. Preserve the exact
 // existing value when it is selected, including subjects outside the new list.
 function subjectField(i,current){
@@ -250,7 +250,7 @@ function subjectField(i,current){
  select.id='f_subject'+i;
  const blank=el('option','— No subject —');blank.value='';select.append(blank);
  for(const name of SUBJECT_CHOICES){
-   const canonical=name.toUpperCase(),o=el('option',name);
+   const canonical=name.toUpperCase(),o=el('option',name==='Bahasa Melayu'?'B.Melayu':name);
    o.value=normalized===canonical?previous:canonical;
    select.append(o);
  }

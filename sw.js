@@ -1,2 +1,2 @@
-// V6.12 — network-only; no student or financial data cached.
+// V6.13 — network-only; no student or financial data cached.
 self.addEventListener('install',e=>{e.waitUntil(self.skipWaiting());});self.addEventListener('activate',e=>{e.waitUntil(self.clients.claim());});self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method==='GET'&&u.origin===self.location.origin&&u.href.startsWith(self.registration.scope)){e.respondWith(fetch(e.request,{cache:'no-store'}));}});

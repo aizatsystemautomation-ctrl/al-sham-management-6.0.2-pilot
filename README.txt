@@ -1,5 +1,5 @@
-AL SHAM MANAGEMENT V6.12 — Financial Overview
-1. Install Al_Sham_Management_V612_Financial_Overview.sql in production after V6.11.
+AL SHAM MANAGEMENT V6.13 — B.Melayu subject dropdown
+1. Requires the previous V6.12 backend. This update changes the frontend only. B.Melayu displays for the canonical name BAHASA MELAYU in Add Student and Change Subjects. If the production subject catalog does not contain BAHASA MELAYU, verify it before saving; do not create duplicate subject aliases.
 2. Replace all PWA files in the existing Management GitHub repository; refresh.
 3. Main Dashboard: select a month and Refresh Data. Overview is read-only and applies to all students, irrespective of table search/filter.
 Financial overview: active eligible Full Time monthly fees (existing invoices preferred, historical fee schedule otherwise), active Full Time count (Online/Physical), selected billing month's one-time registration fees (actual invoice or projection at billing floor, any student type), active eligible Ala Carte monthly fees. Grand total = Full Time fee + registration + Ala Carte fee. Asrama monthly fees excluded.
