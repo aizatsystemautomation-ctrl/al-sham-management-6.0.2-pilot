@@ -1,3 +1,6 @@
+AL SHAM MANAGEMENT V6.14 — Future Intake Payment
+Run V6.14 SQL, replace PWA files, then open Individual Dashboard for a future intake student. Future fees are previewed separately, and payments only allocate the amount received to the intake month. No old payments or enrollments are changed.
+
 AL SHAM MANAGEMENT V6.13 — B.Melayu subject dropdown
 1. Requires the previous V6.12 backend. This update changes the frontend only. B.Melayu displays for the canonical name BAHASA MELAYU in Add Student and Change Subjects. If the production subject catalog does not contain BAHASA MELAYU, verify it before saving; do not create duplicate subject aliases.
 2. Replace all PWA files in the existing Management GitHub repository; refresh.
