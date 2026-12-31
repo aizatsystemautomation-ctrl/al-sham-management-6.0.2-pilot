@@ -1,3 +1,9 @@
+Al Sham Management V6.15 — Correct Intake
+Install Al_Sham_Management_V615_Correct_Intake.sql in the V6.14 Management project first. Upload these PWA files only to the existing Management repo.
+Student Management > Manage > Correct Intake. Select month and initial monthly fee, enter a reason and preview. Check paid amounts and all affected months before confirming. A change applies to the initial rate until the next scheduled rate. Future intake invoices can be created. Receipt content and actual receipt dates stay unchanged.
+For active first enrollments since December 2026. Rejoins, opening balance conflicts, earlier attendance, conflicting fee or subject histories, advances and paid months to remove require review. Do not delete payment history to bypass a warning. Preview alone does not save. A failed network response after confirmation requires reopening the record before retrying.
+The following notes describe features already included. Do not reinstall older SQL updates.
+
 AL SHAM MANAGEMENT V6.14 — Future Intake Payment
 Run V6.14 SQL, replace PWA files, then open Individual Dashboard for a future intake student. Future fees are previewed separately, and payments only allocate the amount received to the intake month. No old payments or enrollments are changed.
 

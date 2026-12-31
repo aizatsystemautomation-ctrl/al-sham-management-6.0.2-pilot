@@ -52,3 +52,5 @@ table.monthly{table-layout:fixed;min-width:1750px}table.monthly td,table.monthly
 .finance-footnote{margin:10px 0 0;color:#64748b;font-size:12px;line-height:1.5}
 @media(max-width:800px){.finance-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.finance-panel{padding:12px}}
 @media(max-width:380px){.finance-payment-grid{grid-template-columns:1fr}.finance-metric{padding:10px}.finance-overview-grid .finance-value{font-size:18px}}
+
+#intakeReview{border:1px solid #cfb363;background:#fafbff}#intakeReview .card strong{font-size:17px}#intakeNotice:not(:empty){background:#fff4ed;color:#912018;padding:12px;margin:10px 0}#intakeRows td{white-space:nowrap}#intakeInfo{line-height:1.55}
